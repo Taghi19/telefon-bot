@@ -1,0 +1,41 @@
+name: telefon-bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"     # hər 5 dəqiqədən bir (GitHub bəzən 5-15 dəq gecikdirir)
+  workflow_dispatch: {}        # əl ilə işə salmaq üçün "Run workflow" düyməsi
+
+concurrency:
+  group: telefon-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: write              # state.json-u geri commit etmək üçün
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Botu işə sal
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: python bot.py
+
+      - name: state.json-u yadda saxla
+        run: |
+          git config user.name  "telefon-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || git commit -m "state update [skip ci]"
+          git pull --rebase -X ours || true
+          git push || true
